@@ -1,6 +1,6 @@
 # PBL5 · TrafficVision HA
 
-[Kết quả thử nghiệm SAHI](docs/SAHI.md)
+[Đặc tả và kiểm thử trực tiếp](spec.md) · [Kết quả thử nghiệm SAHI](docs/SAHI.md)
 
 Hệ thống giám sát giao thông trên hai laptop và Jetson Nano. Hai laptop chạy cùng ứng dụng Docker Compose. Keepalived chuyển IP ảo khi một máy mất kết nối. MongoDB bầu máy giữ quyền ghi độc lập với quá trình chuyển IP.
 
