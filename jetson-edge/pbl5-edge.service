@@ -1,0 +1,17 @@
+[Unit]
+Description=PBL5 Jetson camera and YOLO inference
+StartLimitIntervalSec=150
+StartLimitBurst=3
+[Service]
+Type=simple
+WorkingDirectory=/mnt/sdcard/pbl5-edge
+ExecStartPre=/bin/findmnt -rn -M /mnt/sdcard -S /dev/mmcblk1p1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=CUDA_CACHE_PATH=/mnt/sdcard/pbl5-edge/cuda-cache
+Environment=TMPDIR=/mnt/sdcard/pbl5-edge
+ExecStart=/usr/bin/python3 -u edge.py
+Restart=no
+TimeoutStopSec=7
+Nice=5

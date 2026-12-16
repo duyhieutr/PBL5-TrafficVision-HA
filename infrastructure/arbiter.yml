@@ -1,0 +1,22 @@
+# Only for an existing, isolated Docker daemon in RAM on the Jetson.
+services:
+  arbiter:
+    image: mongo:4.4.18
+    container_name: traffic_mongo_arbiter
+    command: ["mongod", "--replSet", "rs0", "--keyFile", "/etc/mongo-keyfile", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - type: bind
+        source: ${ARBITER_KEY:?Set ARBITER_KEY to a key file on tmpfs}
+        target: /etc/mongo-keyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ARBITER_DATA:?Set ARBITER_DATA to a dedicated directory on tmpfs}
+        target: /data/db
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /data/configdb

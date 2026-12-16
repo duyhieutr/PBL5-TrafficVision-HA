@@ -1,0 +1,47 @@
+<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Camera 3 · Jetson Nano</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#13213d;font:16px/1.5 system-ui,sans-serif}main{max-width:1008px;margin:4vh auto;padding:0 24px}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:16px}h1{margin:4px 0;font-size:clamp(23px,3vw,31px);letter-spacing:-.03em}small{color:#51617a}span{background:#e1e9ff;color:#314799;border-radius:20px;padding:6px 14px;font-weight:600;font-size:14px}article{background:white;overflow:hidden;border:1px solid #d7e0ec;box-shadow:0 6px 20px #1527560d;border-radius:14px}img{display:block;background:#122138;width:100%;aspect-ratio:16/9;object-fit:contain;color:white}section{padding:16px 22px}section div{min-width:110px}strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}footer{padding:12px 0;color:#51617a;font-size:14px}#live{color:#08715b}#live.off{color:#a03924}
+.controls{border-top:1px solid #e2e7ef;font-size:14px}.controls label{display:flex;gap:9px;align-items:center;font-weight:650;cursor:pointer}.controls input{appearance:none;width:38px;height:22px;border-radius:16px;background:#738097;margin:0;cursor:pointer}.controls input:before{content:"";display:block;width:16px;height:16px;margin:3px;background:white;border-radius:50%}.controls input:checked{background:#364da4}.controls input:checked:before{transform:translateX(16px)}.controls input:disabled{opacity:.6;cursor:default}#issue{color:#9a311d}
+</style><main><header><div><small>PBL5 &nbsp; / &nbsp; Giám sát giao thông</small><h1>Camera 3 · Jetson Nano</h1></div><span id="source">Đang kết nối</span></header><article><img alt="Đang chờ hình từ Jetson"><section><div><small>Xe trong khung</small><strong id="vehicles">—</strong></div><div><small>Tốc độ xử lý</small><strong id="fps">—</strong></div><div><small>Nhận diện</small><strong id="inference_ms">—</strong></div><div><small>Khung hình</small><strong id="frame">—</strong></div></section>
+<section class="controls">
+<label><input type="checkbox" id="slicing" role="switch" disabled>Chia lát (SAHI)</label>
+<div id="mode">Đang kiểm tra chế độ…</div>
+<small id="passes"></small><small id="issue" role="alert" hidden></small>
+</section></article><footer><b id="live">Đang chờ dữ liệu</b>YOLO11s · TensorRT FP16 · 416 × 416</footer></main>
+<script>
+const el=id=>document.getElementById(id),img=document.querySelector('img');
+img.onerror=()=>img.removeAttribute('src');
+let saving=false, revision=0;
+const toggle=el('slicing');
+function updateMode(s){
+ toggle.checked=s.slicing;
+ toggle.disabled=s.state==='ended';
+ el('mode').textContent=s.slicing?'Quét thêm 1 vùng mỗi '+s.slice_every+' khung hình':'Chỉ nhận diện toàn cảnh';
+ el('passes').textContent=s.slice_passes+' lượt quét'+(s.slice_frame_ms!=null?' · Khung có lát gần nhất '+s.slice_frame_ms+' ms':'');
+}
+toggle.onchange=async()=>{
+ saving=true; revision++; toggle.disabled=true; el('issue').hidden=true;
+ try {
+ const res=await fetch('/slicing',{method:'POST',headers:{'X-PBL5-Slicing':toggle.checked?'on':'off'},signal:AbortSignal.timeout(4000)});
+ if(!res.ok)throw Error();
+ const current=await fetch('/status',{signal:AbortSignal.timeout(3500)});
+ if(!current.ok)throw Error();
+ updateMode(await current.json());
+ }catch{
+ toggle.checked=!toggle.checked; el('issue').textContent='Chưa xác nhận được chế độ. Kiểm tra lại kết nối.'; el('issue').hidden=false;
+ }finally{saving=false;revision++}
+};
+async function refresh(){
+ const version=revision;
+ try{
+ const r=await fetch('/status',{signal:AbortSignal.timeout(3500)}); if(!r.ok)throw Error();
+ const s=await r.json();
+ if(!saving && version===revision)updateMode(s);
+ const url=s.state==='ended'?'/frame.jpg':'/stream'; if(img.getAttribute('src')!==url)img.src=url;
+ el('source').textContent='Video · jetson.MP4';
+ el('live').textContent=s.state==='ended'?'Đã phát hết':s.state==='ready'?'Đang mở video':'● Đang nhận hình';el('live').className='';
+ for(const [k,u] of Object.entries({vehicles:'',fps:' FPS',inference_ms:' ms',frame:''}))el(k).textContent=s[k]+u;
+ }catch{toggle.disabled=true;el('mode').textContent='Chờ kết nối';el('passes').textContent='';img.removeAttribute('src');el('live').className='off';el('live').textContent='Đang kết nối lại';el('source').textContent='Chờ Jetson';document.querySelectorAll('strong').forEach(x=>x.textContent='—')}
+ setTimeout(refresh,1200)
+}refresh()
+</script></html>

@@ -1,0 +1,11 @@
+# Optional overlay for a laptop with NVIDIA Container Toolkit.
+# Use together with docker-compose.ha.yml, never on the Jetson arbiter.
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

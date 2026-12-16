@@ -1,0 +1,39 @@
+global_defs {
+    enable_script_security
+    script_user root
+}
+
+vrrp_script chk_traffic_app {
+    script "/usr/local/bin/check_traffic.sh"
+    interval 2
+    timeout 3
+    fall 2
+    rise 2
+}
+
+vrrp_instance VI_TRAFFIC {
+    state BACKUP
+    interface nic_main
+    virtual_router_id 51
+    priority 150
+    advert_int 1
+    nopreempt
+
+    unicast_src_ip 192.0.2.11
+    unicast_peer {
+        192.0.2.12
+    }
+
+    authentication {
+        auth_type PASS
+        auth_pass CHANGEIT
+    }
+
+    virtual_ipaddress {
+        192.0.2.100/24
+    }
+
+    track_script {
+        chk_traffic_app
+    }
+}

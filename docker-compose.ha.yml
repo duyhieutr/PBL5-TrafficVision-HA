@@ -1,0 +1,79 @@
+services:
+  mongo:
+    image: mongo:4.4
+    container_name: traffic_mongo
+    restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--keyFile", "/etc/mongo-keyfile", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: traffic
+    volumes:
+      - mongo_ha_data:/data/db
+      - ./mongo-keyfile:/etc/mongo-keyfile:ro
+    networks:
+      - traffic_net
+
+  mongo_api:
+    build:
+      context: ./mongo-service
+      dockerfile: Dockerfile
+    container_name: traffic_mongo_api
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    env_file:
+      - ./.env
+    depends_on:
+      - mongo
+    networks:
+      - traffic_net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: traffic_backend
+    restart: unless-stopped
+    command: ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./backend/models:/app/backend/models:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - mongo_api
+    networks:
+      - traffic_net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: traffic_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:5173"
+    volumes:
+      - ./frontend:/app/frontend
+      - /app/frontend/node_modules
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - backend
+    networks:
+      - traffic_net
+
+networks:
+  traffic_net:
+    driver: bridge
+
+volumes:
+  mongo_ha_data:
+    driver: local

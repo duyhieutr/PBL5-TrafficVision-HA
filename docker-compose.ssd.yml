@@ -1,0 +1,15 @@
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: ${VIDEO_DIR:?Set VIDEO_DIR}/lui_xe.avi
+        target: /pbl5-video/cam4.avi
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${VIDEO_DIR:?Set VIDEO_DIR}/demo3.mp4
+        target: /pbl5-video/demo3.mp4
+        read_only: true
+        bind:
+          create_host_path: false
